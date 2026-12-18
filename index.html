@@ -254,6 +254,20 @@
     }
     .past-session-block:last-child { border-bottom: none; }
 
+    /* ── Academic year dividers ──────────────────────────────── */
+    .year-heading {
+      font-size: 1.3rem;
+      font-weight: 500;
+      color: var(--moss);
+      margin-top: 3rem;
+      margin-bottom: -1.5rem;
+    }
+    .year-heading.in-past {
+      margin-bottom: 1rem;
+      padding-top: 1.5rem;
+      border-top: 2px solid var(--moss-light);
+    }
+
     /* ── Loading / error ─────────────────────────────────────── */
     .loading {
       font-family: var(--mono);
@@ -327,6 +341,7 @@
   </div>
 
   <!-- ── Schedule ─────────────────────────────────────────────── -->
+  <h3 class="year-heading" id="current-year"></h3>
   <h2>Schedule</h2>
   <div id="schedule-container"><div class="loading">Loading schedule…</div></div>
 
@@ -542,6 +557,14 @@
     return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   }
 
+  // ── ACADEMIC YEAR ───────────────────────────────────────────────────────────
+  // Academic years run September–August, e.g. Oct 2026 and Jun 2027 are both
+  // "2026-2027".
+  function academicYear(d) {
+    const start = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
+    return `${start}-${start + 1}`;
+  }
+
   // ── RENDER SESSION ──────────────────────────────────────────────────────────
   function renderSession(session, isPast) {
     const isFaculty = /faculty/i.test(session.attendees);
@@ -618,11 +641,23 @@
       ? upcoming.map(s => renderSession(s, false)).join('')
       : '<p class="loading">No upcoming sessions yet — check back soon.</p>';
 
+    // The current academic year is labelled above the Schedule; past sessions
+    // from earlier years get their own divider.
+    const currentYear = academicYear(today);
+    let lastYear = currentYear;
     pastEl.innerHTML = past.length
-      ? past.map(s => renderSession(s, true)).join('')
+      ? past.map(s => {
+          const yr = academicYear(parseDate(s.date));
+          const divider = yr !== lastYear
+            ? `<h3 class="year-heading in-past">Academic Year ${yr}</h3>` : '';
+          lastYear = yr;
+          return divider + renderSession(s, true);
+        }).join('')
       : '<p class="loading">No past sessions yet.</p>';
   }
 
+  document.getElementById('current-year').textContent =
+    `Academic Year ${academicYear(new Date())}`;
   loadSheet();
 </script>
 
