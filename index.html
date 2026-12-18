@@ -294,26 +294,26 @@
     <div class="about-row">
       <div class="about-label">What?</div>
       <div class="about-val">
-        A space for junior researchers — graduate students, post-docs, and pre-docs — to discuss quantitative environmental social science at all stages and get feedback in a supportive environment. Pitch an early-stage idea, talk through something you're stuck on, or practice a conference talk.
+        A space for researchers to discuss quantitative environmental social science at all stages and get feedback in a supportive environment. Pitch an early-stage idea, talk through something you're stuck on, or practice a conference talk.
       </div>
     </div>
     <div class="about-row">
       <div class="about-label">Who?</div>
       <div class="about-val">
-        Open to grad students, post-docs, and pre-docs across GEP, ESoS, E-IPER, and FSE. Faculty from GEP / ESoS / ESS are invited to some meetings. Regularly attending? You're agreeing to present at some point!
+        Open to grad students, post-docs, pre-docs, and staff scientists across GEP, ESoS, E-IPER, FSE, and other departments focused on these topics. Faculty from GEP / ESoS / ESS are invited to some meetings. Regularly attending? You're agreeing to present at some point!
       </div>
     </div>
     <div class="about-row">
       <div class="about-label">When?</div>
-      <div class="about-val">Thursdays, 12:00–1:00 pm, every 2–3 weeks.</div>
+      <div class="about-val">TBD for Winter Quarter 2027.</div>
     </div>
     <div class="about-row">
       <div class="about-label">Format?</div>
-      <div class="about-val">Format varies between longer 45–50 min presentations, two shorter 25–30 min presentations, or 5-min research pitches, with time for questions, discussion, and feedback. Faculty attend some sessions, which are marked <span class="faculty-badge">Faculty</span>. The rest are pre-doc/grad/post-doc only.</div>
+      <div class="about-val">Format varies between longer 45–50 min presentations, two shorter 25–30 min presentations, or 5-min research pitches, with time for questions, discussion, and feedback. Faculty attend some sessions, which are marked <span class="faculty-badge">Faculty</span>. The rest are grad/pre-doc/post-doc/staff scientist only.</div>
     </div>
     <div class="about-row">
       <div class="about-label">Food?</div>
-      <div class="about-val">Lunch is provided — sign up below so we include you in the headcount.</div>
+      <div class="about-val">Previously we provided a pizza lunch; we may be moving toward a bagel breakfast in the future. Stay tuned!</div>
     </div>
     <div class="about-row">
       <div class="about-label">Current organizers</div>
@@ -323,7 +323,6 @@
 
   <div class="cta-bar">
     <a class="btn filled" href="https://docs.google.com/spreadsheets/d/1fkaAapI6FP8HiL03_jWbFJ1bBiYTYtBXEA4I-gxzQa0/edit?gid=898967574#gid=898967574" target="_blank">Sign up to present</a>
-    <a class="btn" href="https://docs.google.com/spreadsheets/d/1fkaAapI6FP8HiL03_jWbFJ1bBiYTYtBXEA4I-gxzQa0/edit?gid=1145947489#gid=1145947489" target="_blank">Sign up for lunch</a>
     <a class="btn" href="https://mailman.stanford.edu/mailman/listinfo/graduate_seeds_seminar" target="_blank">Join the mailing list</a>
   </div>
 
@@ -360,6 +359,25 @@
   // Column indices (0-based) for the standard quarter tabs:
   // A=0 Date, B=1 Slots, C=2 Name(s), D=3 Time, E=4 Topic, F=5 Comments/Notes, G=6 Attendees, H=7 Location
   const COL = { date: 0, slot: 1, name: 2, time: 3, topic: 4, notes: 5, attendees: 6, location: 7 };
+
+  // Tabs don't all share the same column order (e.g. AQ26 has an extra Location
+  // column after Date), so read the header row ("Date, ...") to find each column.
+  // Falls back to COL if no header row is found.
+  function detectCols(rows) {
+    const h = rows.find(r => /^date$/i.test((r[0] || '').trim()));
+    if (!h) return COL;
+    const find = re => h.findIndex(c => re.test((c || '').trim()));
+    return {
+      date: 0,
+      slot: find(/^slots?$/i),
+      name: find(/^name/i),
+      time: find(/^time$/i),
+      topic: find(/^topic/i),
+      notes: find(/comment|note/i),
+      attendees: find(/^attendees?$/i),
+      location: find(/^location$/i),
+    };
+  }
 
   // Older tabs (e.g. AQ25) use a simpler layout: A=0 Date, B=1 Person(s), C=2 Title talk
   const LEGACY_COL = { date: 0, name: 1, topic: 2 };
@@ -399,6 +417,7 @@
 
   function groupSessions(rows, tabLabel) {
     if (isLegacyLayout(rows)) return groupLegacySessions(rows, tabLabel);
+    const COL = detectCols(rows);
 
     const sessions = [];
     const byDate = {};
@@ -531,13 +550,14 @@
     let slotsHTML = '';
     for (const s of session.slots) {
       const hasPresenter = s.name.trim() !== '';
+      // Past sessions: skip slots nobody signed up for.
+      if (isPast && !hasPresenter && !s.topic) continue;
       // Past sessions never had an "open" slot to fill — leave the cell blank.
       const nameCell = hasPresenter ? escHtml(s.name)
                      : (isPast ? '' : '<span class="empty-slot">open</span>');
       slotsHTML += `
         <tr>
-          <td class="slot-num">${escHtml(s.slot)}</td>
-          <td class="slot-time">${escHtml(s.time || '')}</td>
+          ${isPast ? '' : `<td class="slot-time">${escHtml(s.time || '')}</td>`}
           <td class="slot-name">${nameCell}</td>
           <td class="slot-topic">${s.topic ? escHtml(s.topic) : ''}</td>
           <td class="slot-note">${s.notes ? escHtml(s.notes) : ''}</td>
